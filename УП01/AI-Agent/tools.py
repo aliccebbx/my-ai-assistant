@@ -19,7 +19,7 @@ def cleaning_time(tasks):
         if type(minutes) is not int or not 1 <= minutes <= 600:
             raise ValueError("Время каждой задачи должно быть целым числом от 1 до 600 минут")
         total += minutes
-        details.append(f"{name.strip()}: {minutes} мин.")
+        details.append(f"{name.strip()}: {minutes} мин")
     return "Оценка времени: " + "; ".join(details) + f". Всего: {total} мин."
 
 

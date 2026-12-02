@@ -1,5 +1,6 @@
 """Разрешённые инструменты агента. Ответ модели никогда не исполняется как код."""
 import json
+import re
 from rag import ask, rag_answer
 
 
@@ -61,6 +62,32 @@ def run_agent(client, question, history=None):
         answer, sources = rag_answer(client, question, history)
         return "search", answer, sources
     if tool == "cleaning_time":
-        answer = cleaning_time(call.get("tasks"))
+        tasks = call.get("tasks")
+        answer_text = question
+        if history:
+            user_lines = []
+            for message in history:
+                role = getattr(message, "role", "")
+                role_value = getattr(role, "value", role)
+                if str(role_value).lower().split(".")[-1] == "user":
+                    value = getattr(message, "content", "")
+                    if isinstance(value, str):
+                        user_lines.append(value)
+            answer_text += " " + " ".join(user_lines)
+
+        # Аргументы инструмента должны подтверждаться пользовательским вводом.
+        for task in tasks if isinstance(tasks, list) else []:
+            if not isinstance(task, dict):
+                raise ValueError("Некорректная задача")
+            name = task.get("name")
+            minutes = task.get("minutes")
+            if not isinstance(name, str) or name.casefold() not in answer_text.casefold():
+                raise ValueError("Название задачи отсутствует в сообщениях пользователя")
+            if type(minutes) is not int or not re.search(
+                rf"(?<!\\d){minutes}(?!\\d)", answer_text
+            ):
+                raise ValueError("Количество минут отсутствует в сообщениях пользователя")
+
+        answer = cleaning_time(tasks)
         return "cleaning_time", answer, []
     raise ValueError("Модель выбрала неизвестный инструмент")

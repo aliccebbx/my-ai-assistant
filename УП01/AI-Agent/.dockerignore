@@ -6,7 +6,9 @@ venv/
 .git/
 __pycache__/
 *.pyc
+.pytest_cache/
 *.log
 chat_history.txt
+knowledge_base.db*
 *.pem
 *.key

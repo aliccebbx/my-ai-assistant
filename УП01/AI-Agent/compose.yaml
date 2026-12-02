@@ -6,3 +6,5 @@ services:
       - .env
     stdin_open: true
     tty: true
+    volumes:
+      - ./knowledge_base.db:/app/knowledge_base.db

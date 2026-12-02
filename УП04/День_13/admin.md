@@ -9,7 +9,9 @@
     mkdir -p ~/projects
     cd ~/projects
     git clone https://github.com/aliccebbx/my-ai-assistant.git
-    cd my-ai-assistant/УП01/AI-Agent
+    cd my-ai-assistant
+git switch final-practice
+cd УП01/AI-Agent
 
 **Ожидаемый результат:** в папке приложения находятся main.py, prompts.py, requirements.txt, Dockerfile, compose.yaml и папка certs.
 

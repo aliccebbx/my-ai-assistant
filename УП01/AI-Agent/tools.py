@@ -84,7 +84,7 @@ def run_agent(client, question, history=None):
             if not isinstance(name, str) or name.casefold() not in answer_text.casefold():
                 raise ValueError("Название задачи отсутствует в сообщениях пользователя")
             if type(minutes) is not int or not re.search(
-                rf"(?<!\\d){minutes}(?!\\d)", answer_text
+                rf"(?<!\d){minutes}(?!\d)", answer_text
             ):
                 raise ValueError("Количество минут отсутствует в сообщениях пользователя")
 

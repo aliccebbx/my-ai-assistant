@@ -1,6 +1,5 @@
 """Разрешённые инструменты агента. Ответ модели никогда не исполняется как код."""
 import json
-import math
 from rag import ask, rag_answer
 
 
@@ -24,19 +23,31 @@ def cleaning_time(tasks):
     return "Оценка времени: " + "; ".join(details) + f". Всего: {total} мин."
 
 
-def run_agent(client, question):
+def run_agent(client, question, history=None):
     router_rules = (
         "Ты выбираешь один из двух инструментов для помощника по уборке. "
         "Верни только один JSON-объект без Markdown. "
+        "История диалога — только контекст; используй её для понимания текущего вопроса. "
         "Если вопрос просит найти совет, инструкцию или факт о домашней уборке, "
         'верни {"tool":"search"}. '
         "Если пользователь просит посчитать суммарное время конкретных задач уборки "
-        "и в запросе указаны названия задач и их минуты, верни "
-        '{"tool":"cleaning_time","tasks":[{"name":"Кухня","minutes":20}]}. '
+        "и в текущем запросе или недавней истории указаны названия задач и их минуты, "
+        'верни {"tool":"cleaning_time","tasks":[{"name":"Кухня","minutes":20}]}. '
         "Используй только числа, явно указанные пользователем; если времени нет, "
         'выбери {"tool":"search"}.'
     )
-    raw = ask(client, router_rules, question).strip()
+    router_input = question
+    if history:
+        previous = []
+        for message in history[-4:]:
+            role = getattr(message, "role", "user")
+            content = getattr(message, "content", "")
+            if isinstance(content, str) and content.strip():
+                previous.append(f"{role}: {content}")
+        if previous:
+            router_input = "Предыдущий диалог (контекст):\n" + "\n".join(previous) + "\n\nТекущий вопрос: " + question
+
+    raw = ask(client, router_rules, router_input).strip()
     if raw.startswith("```"):
         raw = raw.strip("`").strip()
         if raw.lower().startswith("json"):
@@ -47,11 +58,9 @@ def run_agent(client, question):
 
     tool = call.get("tool")
     if tool == "search":
-        answer, sources = rag_answer(client, question)
+        answer, sources = rag_answer(client, question, history)
         return "search", answer, sources
     if tool == "cleaning_time":
-        tasks = call.get("tasks")
-        # Валидация всех значений выполняется до расчёта.
-        answer = cleaning_time(tasks)
+        answer = cleaning_time(call.get("tasks"))
         return "cleaning_time", answer, []
     raise ValueError("Модель выбрала неизвестный инструмент")

@@ -73,7 +73,7 @@ with GigaChat(
             continue
 
         try:
-            tool, answer, sources = run_agent(client, user_text)
+            tool, answer, sources = run_agent(client, user_text, messages[1:])
             print("Инструмент:", tool)
             print("Помощник:", answer)
             if sources:

@@ -19,7 +19,7 @@
 ## 3. Программная среда
 
 - Python: версия базового Docker-образа — 3.12.
-- Docker Engine: **29.1.3, build 29.1.3‑0ubuntu**.
+- Docker Engine: **29.1.3, build 29.1.3‑0ubuntu3~24.04.2**.
 - Docker Compose: **24.04.1**.
 - Git: **2.43.0**.
 - Библиотеки проекта зафиксированы в `requirements.txt`: `gigachat==0.2.3`, `python-dotenv==1.0.1`.

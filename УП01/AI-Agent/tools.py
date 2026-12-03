@@ -18,9 +18,9 @@ def cleaning_time(tasks):
 
 def run_agent(client, question, history=None):
     router = (
-        "Выбери инструмент и верни только JSON. Для вопросов о правилах, советах и порядке уборки используй {\\"tool\\":\\"search\\"}. "
-        "Для расчёта времени только если пользователь явно указал названия задач и минуты, используй "
-        "{\\"tool\\":\\"cleaning_time\\",\\"tasks\\":[{\\"name\\":\\"Кухня\\",\\"minutes\\":20}]}. "
+        'Выбери инструмент и верни только JSON. Для вопросов о правилах, советах и порядке уборки используй {"tool":"search"}. '
+        'Для расчёта времени только если пользователь явно указал названия задач и минуты, используй '
+        '{"tool":"cleaning_time","tasks":[{"name":"Кухня","minutes":20}]}. '
         "Не придумывай названия и числа. Если данных недостаточно, выбери search."
     )
     context = question
@@ -31,7 +31,7 @@ def run_agent(client, question, history=None):
             if isinstance(content, str) and content.strip(): lines.append(f"{role}: {content}")
         if lines: context = "\n".join(lines) + "\nТекущий вопрос: " + question
     raw = ask(client, router, context).strip()
-    raw = re.sub(r"^\\s*```(?:json)?\\s*|\\s*```\\s*$", "", raw, flags=re.I)
+    raw = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw, flags=re.I)
     call = json.loads(raw)
     if not isinstance(call, dict): raise ValueError("Ожидался JSON-объект")
     if call.get("tool") == "search":
@@ -51,6 +51,6 @@ def run_agent(client, question, history=None):
             if not isinstance(task, dict): raise ValueError("Некорректная задача")
             name, minutes = task.get("name"), task.get("minutes")
             if not isinstance(name, str) or name.casefold() not in supplied: raise ValueError("Название задачи не подтверждено сообщением пользователя")
-            if type(minutes) is not int or not re.search(rf"(?<!\\d){minutes}(?!\\d)", supplied): raise ValueError("Количество минут не подтверждено сообщением пользователя")
+            if type(minutes) is not int or not re.search(rf"(?<!\d){minutes}(?!\d)", supplied): raise ValueError("Количество минут не подтверждено сообщением пользователя")
         return "cleaning_time", cleaning_time(tasks), []
     raise ValueError("Выбран неизвестный инструмент")

@@ -14,3 +14,7 @@ __pycache__/
 *.log
 .DS_Store
 chat_history.txt
+
+# Локальная база знаний агента
+УП01/AI-Agent/data/
+УП01/AI-Agent/knowledge_base.db*

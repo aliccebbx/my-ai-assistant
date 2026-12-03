@@ -30,10 +30,10 @@ exchange_count = 0
 
 def write_log(role, content):
     with open("chat_history.txt", "a", encoding="utf-8") as file:
-        file.write(f"{role}: {content}\\n")
+        file.write(f"{role}: {content}\n")
 
 with open("chat_history.txt", "a", encoding="utf-8") as file:
-    file.write("Новый запуск\\n")
+    file.write("Новый запуск\n")
 
 with GigaChat(credentials=key, scope=scope, model="GigaChat-2",
               ca_bundle_file="certs/russian_trusted_root_ca_pem.crt", timeout=60) as client:
@@ -47,7 +47,7 @@ with GigaChat(credentials=key, scope=scope, model="GigaChat-2",
         if command == "очистить":
             messages = [messages[0]]
             with open("chat_history.txt", "a", encoding="utf-8") as file:
-                file.write("История текущего диалога очищена\\n")
+                file.write("История текущего диалога очищена\n")
             print("История очищена. Начинаем новый разговор.")
             continue
         if command == "история":

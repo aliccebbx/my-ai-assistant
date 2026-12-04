@@ -14,3 +14,9 @@ __pycache__/
 *.log
 .DS_Store
 chat_history.txt
+
+# Локальная база данных
+knowledge_base.db
+knowledge_base.db-journal
+knowledge_base.db-wal
+knowledge_base.db-shm

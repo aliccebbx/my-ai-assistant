@@ -1,8 +1,10 @@
 import os
+import logging
 from dotenv import load_dotenv
 from gigachat import GigaChat
 from prompts import SYSTEM_PROMPT
-from gigachat.models import ChatCompletionRequest, ChatMessage, ChatModelOptions
+from gigachat.models import ChatMessage
+from tools import run_agent
 
 load_dotenv()
 key = os.getenv("GIGACHAT_CREDENTIALS")
@@ -11,6 +13,9 @@ scope = os.getenv("GIGACHAT_SCOPE")
 print("Помощник по уборке и домашним делам.")
 print("Первым сообщением опишите задачу: что убрать, ограничения, результат.")
 print("Доступные команды: «очистить» — забыть разговор, «история» — показать список сообщений, «выход» — завершить программу.")
+
+logging.basicConfig(filename="agent.log", level=logging.INFO,
+                    format="%(asctime)s %(levelname)s %(message)s")
 
 messages = [ChatMessage(role="system", content=SYSTEM_PROMPT)]
 
@@ -67,29 +72,27 @@ with GigaChat(
             print("Введите текст сообщения.")
             continue
 
-        messages.append(ChatMessage(role="user", content=text))
-        write_log("user", text)
+        try:
+            tool, answer, sources = run_agent(client, text)
+            print("Инструмент:", tool)
+            print(answer)
+            if sources:
+                print("Найденные источники:", sources)
+            logging.info("Успех: %s", tool)
 
-        request = ChatCompletionRequest(
-            messages=messages,
-            model="GigaChat-2",
-            model_options=ChatModelOptions(
-                temperature=0.2,
-                max_tokens=400,
-            ),
-        )
+            messages.append(ChatMessage(role="user", content=text))
+            write_log("user", text)
 
-        response = client.chat.create(request)
-        answer = response.messages[0].content[0].text
-        print("Помощник:", answer)
+            messages.append(ChatMessage(role="assistant", content=answer))
+            write_log("assistant", answer)
+            write_empty_line()
 
-        messages.append(ChatMessage(role="assistant", content=answer))
-        write_log("assistant", answer)
-        write_empty_line()
+            exchange_count = exchange_count + 1
 
-        exchange_count = exchange_count + 1
+            if len(messages) > 1 + 2 * max_pairs:
+                messages = [messages[0]] + messages[-2 * max_pairs:]
+        except Exception as error:
+            logging.exception("Подробная ошибка:")
+            print("Ошибка:", repr(error))
+            continue
 
-        if len(messages) > 1 + 2 * max_pairs:
-            messages = [messages[0]] + messages[-2 * max_pairs:]
-
-        print("Сообщений в истории:", len(messages))

@@ -3,43 +3,38 @@ from store import search
 from prompts import SYSTEM_PROMPT
 
 
-def ask(client, system, question):
-    request = ChatCompletionRequest(messages=[
-        ChatMessage(role="system", content=system),
-        ChatMessage(role="user", content=question)
-    ])
+def ask(client, system, question, history=None):
+    messages = [ChatMessage(role="system", content=system)]
+    if history:
+        messages.extend(history[-4:])
+    messages.append(ChatMessage(role="user", content=question))
+    request = ChatCompletionRequest(messages=messages)
     response = client.chat.create(request)
     return response.messages[0].content[0].text
-    
-def rag_answer(client, question):
-    hits = search(question)
+
+
+def rag_answer(client, question, history=None):
+    # Для короткого уточнения учитываем последние вопросы пользователя при поиске.
+    previous_questions = []
+    if history:
+        previous_questions = [
+            message.content for message in history
+            if message.role == "user"
+        ][-2:]
+    search_question = " ".join(previous_questions + [question])
+    hits = search(search_question)
 
     if not hits or hits[0][0] < 0.15:
         return "В базе знаний нет достаточной информации для ответа.", []
-
-    # Проверяем совпадение основных слов вопроса с найденным контекстом
-    question_words = {
-        word.lower() for word in question.split()
-        if len(word) > 3
-    }
 
     context = "\n".join(
         f"[{source}] {content}"
         for score, source, content in hits
     )
 
-    context_words = {
-        word.lower() for word in context.split()
-        if len(word) > 3
-    }
-
-    common_words = question_words & context_words
-
-    if len(common_words) < 2:
-        return "В базе знаний нет достаточной информации для ответа.", []
-
     rules = (
-        "\nОтвечай только по данным контекста. "
+        "\nОтвечай на текущий вопрос с учётом предыдущего диалога, "
+        "но факты о бытовых правилах бери только из контекста базы знаний. "
         "Не добавляй факты, которых нет в контексте. "
         "Если информации недостаточно, сообщи об этом. "
         "Укажи источники."
@@ -48,7 +43,8 @@ def rag_answer(client, question):
     answer = ask(
         client,
         SYSTEM_PROMPT + rules,
-        f"Вопрос: {question}\nКонтекст:\n{context}"
+        f"Текущий вопрос: {question}\nКонтекст базы знаний:\n{context}",
+        history=history
     )
 
     return answer, list(dict.fromkeys(

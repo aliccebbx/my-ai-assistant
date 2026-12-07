@@ -7,7 +7,7 @@ def room_time(rooms, minutes=30):
     return round(rooms * minutes, 1)
 
 
-def run_agent(client, question):
+def run_agent(client, question, history=None):
     rules = (
         'Выбери инструмент по вопросу пользователя. '
         'Если вопрос связан с расчётом времени уборки комнат '
@@ -20,13 +20,13 @@ def run_agent(client, question):
         'Верни только JSON без Markdown.'
     )
 
-    call = json.loads(ask(client, rules, question))
+    call = json.loads(ask(client, rules, question, history=history))
 
     if not isinstance(call, dict):
         raise ValueError("Ожидался объект JSON")
 
     if call.get("tool") == "search":
-        answer, sources = rag_answer(client, question)
+        answer, sources = rag_answer(client, question, history=history)
         return "search", answer, sources
 
     if call.get("tool") == "room_time":

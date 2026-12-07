@@ -13,15 +13,35 @@ def ask(client, system, question, history=None):
     return response.messages[0].content[0].text
 
 
+def message_text(message):
+    content = message.content
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict):
+                parts.append(str(item.get("text", "")))
+            else:
+                parts.append(str(getattr(item, "text", "")))
+        return " ".join(part for part in parts if part)
+    return ""
+
+
 def rag_answer(client, question, history=None):
     # Для короткого уточнения учитываем последние вопросы пользователя при поиске.
     previous_questions = []
     if history:
         previous_questions = [
-            message.content for message in history
+            message_text(message) for message in history
             if message.role == "user"
         ][-2:]
-    search_question = " ".join(previous_questions + [question])
+    search_question = " ".join(
+        part for part in previous_questions + [question]
+        if isinstance(part, str) and part
+    )
     hits = search(search_question)
 
     if not hits or hits[0][0] < 0.15:

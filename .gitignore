@@ -10,13 +10,10 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Логи и временные файлы
+# Локальная база, логи и история
+knowledge_base.db*
 *.log
-.DS_Store
 chat_history.txt
 
-# Локальная база данных
-knowledge_base.db
-knowledge_base.db-journal
-knowledge_base.db-wal
-knowledge_base.db-shm
+# Системные файлы
+.DS_Store
